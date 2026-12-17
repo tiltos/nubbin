@@ -1382,7 +1382,7 @@ export class Game {
   // Throws on files that aren't ours; individual bad bricks are skipped.
   loadState(state) {
     if (!state || state.app !== 'brickbench' || !Array.isArray(state.bricks)) {
-      throw new Error('Not a Brickbench creation file');
+      throw new Error('Not a Nubbin creation file');
     }
     const ok = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
     const known = (e) => e && PARTS[e.t] && COLORS[e.c];

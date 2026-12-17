@@ -49,7 +49,7 @@ export function exportFile(state, name = 'creation') {
   const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${safe}.brickbench.json`;
+  a.download = `${safe}.nubbin.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

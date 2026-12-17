@@ -414,7 +414,7 @@ export function initUI({ game, sfx, themes, mat, view }) {
       const state = JSON.parse(await file.text());
       game.mark();
       game.loadState(state);
-      currentName = file.name.replace(/\.brickbench\.json$|\.json$/i, '');
+      currentName = file.name.replace(/\.(nubbin|brickbench)\.json$|\.json$/i, '');
       toast(`Imported “${currentName}”`);
     } catch (err) {
       toast(err instanceof SyntaxError ? 'That file is not valid JSON' : err.message);

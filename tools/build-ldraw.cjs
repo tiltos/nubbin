@@ -8,7 +8,7 @@
 //   npm run ldraw -- --audit           compare every part in the catalogue with
 //                                      its LDraw file and report what differs
 //
-// <part> is a Brickbench part id (tsIngot) or a catalogue part number (99563).
+// <part> is a Nubbin part id (tsIngot) or a catalogue part number (99563).
 // Options, remembered per part in tools/ldraw-parts.json:
 //   --num <number>   LDraw file to use, when it differs from the part number.
 //   --turn <0-3>     quarter turns about the vertical axis, for when the mesh

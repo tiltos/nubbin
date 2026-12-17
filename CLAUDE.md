@@ -1,10 +1,10 @@
-# Brickbench
+# Nubbin
 
-Browser brick-building workbench. Vite 4 + three.js 0.170 + Rapier (compat build). Plain JavaScript ES modules, no framework, no tests, no linter. README.md has the user-facing overview and file layout.
+Browser brick-building workbench (formerly Brickbench). Vite 4 + three.js 0.170 + Rapier (compat build). Plain JavaScript ES modules, no framework, no tests, no linter. README.md has the user-facing overview and file layout.
 
 ## Commands
 
-- `npm run dev` — dev server. In Claude's preview pane use the `brickbench` entry in `.claude/launch.json` (port 5183).
+- `npm run dev` — dev server. In Claude's preview pane use the `nubbin` entry in `.claude/launch.json` (port 5183).
 - `npm run build` — the only automated check. Run it before calling work done. The "chunk larger than 500 kB" warning is expected.
 
 ## Checking work in the browser
@@ -23,6 +23,7 @@ Browser brick-building workbench. Vite 4 + three.js 0.170 + Rapier (compat build
 
 ## Things that are easy to get wrong
 
+- **The old name stays where it is persisted.** localStorage keys (`brickbench.*`), the save file's `app: 'brickbench'` field and `BRICKBENCH_RECIPES` keep the Brickbench name so existing benches and files still load. Do not rename them.
 - **Saves are a compatibility surface.** `game.getState()` / `loadState()`: built bricks are `{ t, c, e?, g: [gx, gy, gz, rot] }`. `rot` 0–3 is an upright quarter turn; 4–23 are bricks on their side or upside down (`src/orient.js`), and those may have `gx` / `gz` in tenths of a stud. Colour keys and part ids are persisted, so never rename them. The 21 short colour keys (`red`, `transClear`, ...) are kept for old saves; every other colour is `c<catalogueId>`. `RETIRED` in `src/themes/index.js` maps old workshop ids to current ones.
 - **`src/catalog.js` is generated** by `tools/build-catalog.cjs` from Rebrickable CSVs. Change the generator (it holds the part id → part number map), not the output.
 - **`src/ldraw.js` is generated** by `npm run ldraw -- <part id or number>` (`tools/build-ldraw.cjs`) from the LDraw library in `tools/ldraw-complete` (git-ignored). It is keyed by part id and replaces the drawn shape in `getPartGeometry`; size and collision boxes still come from the recipe in `parts.js`, which stays as the fallback. The same run writes the part's connections to `src/snaps.js` (`studs` and `sideStuds` from the LDraw file; `socks`, `bars`, `clips` from the LDCad shadow library in `tools/ldraw-shadow`, CC BY-SA 4.0), and `parts.js` uses those over the recipe's `studs`, `sideStuds` and `socks`. So for a converted part, change its joins by fixing the recipe the mesh is lined up against and re-running the tool, not by editing `snaps.js`. A socket above the underside (the raised end of `c3x1`, under an arch) needs `boxes` that leave that space open. Upward studs are stripped from the mesh because the bench draws its own. The mesh is registered to the recipe by its studs (top studs against `studs`, side studs against `sideStuds`), else by its lowest point and LDraw origin. Sharp outside edges get a shading-only bevel (`SOFT` in the tool) to match the hand-built bricks. Choices (`num`, `turn`, `tip`, `roll`, `ok`) live in `tools/ldraw-parts.json`. A `check:` line means the recipe and the mesh disagree: fix the recipe's size, studs or `boxes` when it is wrong, or pass `--ok` when the real part just overhangs.

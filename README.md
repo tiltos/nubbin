@@ -1,8 +1,12 @@
-# Brickbench
+<p align="center"><img src="logo.png" alt="Nubbin" width="420"></p>
+
+# Nubbin
 
 A 3D brick-building workbench that runs in the browser. Tip bricks out of a tray, click them together on a working mat, and build inside one of four brick-built workshops.
 
 Built with [three.js](https://threejs.org), the [Rapier](https://rapier.rs) physics engine and [Vite](https://vitejs.dev). There is no backend: saves live in your browser.
+
+Try it at **https://nubbin.tilt.tech**.
 
 ## Getting it running
 
@@ -107,4 +111,4 @@ LDraw files hold shapes only. Where a part has a socket for a stud, a bar, a cli
 
 ## Notes
 
-Brickbench is a hobby project. It is not affiliated with, endorsed by or sponsored by the LEGO Group or Rebrickable.
+Nubbin is a hobby project. It is not affiliated with, endorsed by or sponsored by the LEGO Group or Rebrickable.

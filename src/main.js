@@ -292,5 +292,5 @@ start().catch((err) => {
   console.error(err);
   const card = document.querySelector('.loading-card');
   card.classList.add('error');
-  card.querySelector('p').textContent = `Brickbench could not start: ${err.message}`;
+  card.querySelector('p').textContent = `Nubbin could not start: ${err.message}`;
 });
