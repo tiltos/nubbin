@@ -290,7 +290,7 @@ export function buildBrickCyberpunk() {
   // ================= the bench =================
   br.at('desk');
   fill(-76, 76, -6.4, -HP, -40, 40, C.desk, { studs: 'none', solid: true, vary: 0.08 });
-  fill(-76, 76, -HP, 0, -40, 40, C.desk, { plates: true, wide: true, studs: 'none', vary: 0.08 });
+  fill(-76, 76, -HP, 0, -40, 40, C.desk, { plates: true, wide: true, studs: 'none', vary: 0.08, flat: true });
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) fill(sx * 64, sx * 68, FLOOR, -6.4, sz * 28, sz * 32, C.metal, { studs: 'none' });
     fill(sx * 64, sx * 68, FLOOR + 14 * HP, FLOOR + 17 * HP, -28, 28, C.metal, { studs: 'none' });

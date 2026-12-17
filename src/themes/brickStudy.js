@@ -167,7 +167,7 @@ export function buildBrickStudy() {
   // ================= the bench =================
   br.at('desk');
   fill(-76, 76, -6.4, -HP, -40, 40, C.wood, { studs: 'none', solid: true });
-  fill(-76, 76, -HP, 0, -40, 40, C.wood, { plates: true, wide: true, studs: 'none' });
+  fill(-76, 76, -HP, 0, -40, 40, C.wood, { plates: true, wide: true, studs: 'none', flat: true });
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) fill(sx * 64, sx * 72, FLOOR, -6.4, sz * 28, sz * 36, C.steel, { studs: 'none' });
     fill(sx * 68, sx * 72, -11.2, -6.4, -28, 28, C.steel, { studs: 'none' });

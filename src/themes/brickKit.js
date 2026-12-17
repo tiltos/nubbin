@@ -17,8 +17,8 @@ export function makeBricks(rnd) {
   let M = new THREE.Matrix4();
   let region = 'shell';
 
-  const put = (wx, wz, h, cx, y, cz, col, { mat = 'solid', studs = false, u = U, vary = 0.05, gain = 1 } = {}) => {
-    list.push({ wx, wz, h, cx, y, cz, col, mat, studs, u, m: M, region, k: gain * (1 + (rnd() - 0.5) * 2 * vary) });
+  const put = (wx, wz, h, cx, y, cz, col, { mat = 'solid', studs = false, u = U, vary = 0.05, gain = 1, flat = false } = {}) => {
+    list.push({ wx, wz, h, cx, y, cz, col, mat, studs, u, flat, m: M, region, k: gain * (1 + (rnd() - 0.5) * 2 * vary) });
   };
 
   // Lengths for one row of bricks, `w` studs wide. Mostly four-long with the odd
@@ -49,6 +49,7 @@ export function makeBricks(rnd) {
   //   studs: 'top' (default) only the top course, 'all', or 'none'
   //   face:  'lo' / 'hi' when only one long side is ever seen: the rows behind it are skipped
   //   plates: build from plates only; wide: allow 4-wide plates; maxLen: longest piece
+  //   flat: the pieces never lean or ride up (the desk top, which the thin working mat lies on)
   const fill = (xa, xb, ya, yb, za, zb, col, o = {}) => {
     const u = o.u || U, hp = (u * PH) / P;
     const snap = (a, b, s, org = 0) => {
@@ -88,7 +89,7 @@ export function makeBricks(rnd) {
         const a = (alongX ? ix0 : iz0) + s + len / 2, c = (alongX ? iz0 : ix0) + tt + w / 2;
         put(alongX ? len : w, alongX ? w : len, h, (alongX ? a : c) * u, y, (alongX ? c : a) * u,
           cols ? cols[Math.floor(rnd() * cols.length)] : col,
-          { mat: o.mat, studs: studded, u, vary: o.vary, gain: o.gain });
+          { mat: o.mat, studs: studded, u, vary: o.vary, gain: o.gain, flat: o.flat });
       };
       rows.forEach(([tt, w], r) => {
         const seen = (r === 0 && o.face !== 'hi') || (r === rows.length - 1 && o.face !== 'lo');
@@ -167,7 +168,7 @@ export function makeBricks(rnd) {
       const mesh = new THREE.InstancedMesh(geo, mats[b0.mat], arr.length);
       arr.forEach((b, i) => {
         const s = b.u / P;
-        const j = settle((b.wx * P) / 2, (b.wz * P) / 2, b.h * PH, GAP, rnd, { free: clearTop(b) });
+        const j = settle((b.wx * P) / 2, (b.wz * P) / 2, b.h * PH, GAP, rnd, { free: !b.flat && clearTop(b) });
         m4.makeScale(s, s, s).premultiply(rot.makeRotationFromEuler(eul.set(j.tx, j.yaw, j.tz)))
           .setPosition(b.cx + j.dx * s, b.y + j.dy * s, b.cz + j.dz * s).premultiply(b.m);
         mesh.setMatrixAt(i, m4);

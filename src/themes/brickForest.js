@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { P, PH } from '../constants.js';
 import { makeBricks, brickMats, U, HP, FLOOR } from './brickKit.js';
 import { softDotTexture } from '../themeTextures.js';
+import { plastic } from '../plastic.js';
 import { makeKit, benchSun } from './kit.js';
 
 // The lakeside clearing as a brick diorama. Same layout as forest.js (the bench
 // on the bank, the lake behind it, a wall of forest on the far shore), but the
-// land is terraced plates, the lake is a sheet of blue tiles and every tree,
+// land is terraced plates, the lake is see-through tiles over a blue bed and every tree,
 // rock and reed is stacked from bricks.
 //
 // Scale: around the bench the scenery is the giant-brick scale of the other
@@ -16,7 +17,7 @@ import { makeKit, benchSun } from './kit.js';
 const hpOf = (u) => (u * PH) / P;     // plate height at stud pitch u
 const brickOf = (u) => 3 * hpOf(u);   // brick course at stud pitch u
 const WATER = FLOOR - 6 * HP;         // lake surface, on every ring's own grid or below it
-const UG = 12;                        // stud pitch of the old tree leaning over the bench
+const UG = 12;                        // stud pitch of the old tree by the bench
 
 // Nested rings of terrain. Each ring's bounds are multiples of the next ring's
 // 4-stud cell, so the rings meet without gaps or overlaps.
@@ -31,7 +32,7 @@ export function buildBrickForest() {
   const k = makeKit(17);
   const { group, solid, rnd } = k;
   const br = makeBricks(rnd);
-  const { fill, put, xf, frame, bar } = br;
+  const { fill, put, xf, frame } = br;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const smooth = (a, b, x) => {
@@ -52,7 +53,8 @@ export function buildBrickForest() {
     beach: ['#d6c48e', '#cdbb85', '#dfcd98'],
     wood: ['#4f8a45', '#478040', '#58944c'],        // forest floor on the slopes
     crag: ['#8a9a8a', '#93a393', '#819181'],
-    water: ['#2b6c8a', '#2f7896', '#28748a', '#3583a0', '#2a7f88'], glint: '#a8d8e4',
+    water: ['#4aa3c4', '#55b0cf', '#46a6b8', '#5cb8d4', '#4fb3b6'], glint: '#d8f2f6',
+    shallows: ['#3f8f97', '#46989c', '#3a8890'], bed: ['#2b6c8a', '#2f7896', '#28748a'], deep: ['#1f5673', '#235e7c', '#1c4f6c'],
     bark: ['#6b4a2c', '#614226', '#755232'],
     limb: ['#7a6d5c', '#6f6253', '#857765'],
     pine: [['#2f7d3a', '#35883f', '#2a7235'], ['#3f9548', '#479e4f', '#388a41'], ['#2a7a5a', '#308462', '#256f52'], ['#56a03c', '#5faa43', '#4d9435']],
@@ -111,6 +113,13 @@ export function buildBrickForest() {
     return n > 1.15 ? 'earth' : n < -1.2 ? 'moss' : 'grass';
   };
 
+  // The lake is see-through tiles over a bed of plain ones: sand in the
+  // shallows, then darker blues as the bottom falls away.
+  const bedOf = (x, z) => {
+    const d = WATER - height(x, z);
+    return pick(d < 9 ? C.sand : d < 30 ? C.shallows : d < 62 ? C.bed : C.deep);
+  };
+
   // ================= terrain and lake =================
   // Each ring is a grid of 4x4-stud cells. A cell is one plate at its terrace
   // height (two neighbours of the same height share a 4x8), with bricks under it
@@ -121,7 +130,10 @@ export function buildBrickForest() {
       const w = run.n * 4, xc = run.x0 + (w * q.u) / 2, o = { u: q.u, vary: 0.07 };
       if (run.kind === 'water') {
         // Only the nearest ring tiles its own water; the rest of the lake is laid below.
-        if (qi === 0) put(w, 4, 1, xc, WATER - q.hp, cz, pick(C.water), o);
+        if (qi === 0) {
+          put(w, 4, 1, xc, WATER - q.hp, cz, pick(C.water), { ...o, mat: 'water' });
+          put(w, 4, 1, xc, WATER - 2 * q.hp, cz, bedOf(xc, cz), o);
+        }
         return;
       }
       // Studs where the desk looks: round the bench, the near bank and the shore opposite.
@@ -179,22 +191,25 @@ export function buildBrickForest() {
       const g = ground(x, z);
       return !!g && g.water && g.q !== ZONES[0];
     };
+    // One see-through tile, and the same piece in the bed under it.
+    const tile = (wx, wz, x, z, col) => {
+      put(wx, wz, 1, x, y, z, col || pick(C.water), { ...o, mat: 'water' });
+      put(wx, wz, 1, x, y - hpOf(LU), z, bedOf(x, z), o);
+    };
     for (let cz = -2400 + LC / 2; cz < 0; cz += LC) {
       for (let cx = -2400 + LC / 2; cx < 2400; cx += LC) {
         if (!wet(cx, cz)) continue;
         const r = rnd();
         if (r < 0.035) {
           const lit = Math.floor(rnd() * 4);
-          for (let i = 0; i < 4; i++) {
-            put(2, 2, 1, cx + (i % 2 ? LU : -LU), y, cz + (i < 2 ? -LU : LU), i === lit ? C.glint : pick(C.water), o);
-          }
+          for (let i = 0; i < 4; i++) tile(2, 2, cx + (i % 2 ? LU : -LU), cz + (i < 2 ? -LU : LU), i === lit ? C.glint : null);
         } else if (r < 0.17) {
-          for (const s of [-1, 1]) put(4, 2, 1, cx, y, cz + s * LU, pick(C.water), o);
+          for (const s of [-1, 1]) tile(4, 2, cx, cz + s * LU);
         } else if (r < 0.75 && wet(cx + LC, cz)) {
-          put(8, 4, 1, cx + LC / 2, y, cz, pick(C.water), o);
+          tile(8, 4, cx + LC / 2, cz);
           cx += LC;
         } else {
-          put(4, 4, 1, cx, y, cz, pick(C.water), o);
+          tile(4, 4, cx, cz);
         }
       }
     }
@@ -239,12 +254,84 @@ export function buildBrickForest() {
     }
   };
 
-  // A square bar of bricks between two points (the old tree's limbs).
-  const beam = (a, b, w, col, u) => {
-    const dir = b.clone().sub(a), len = dir.length();
-    const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.normalize());
-    const m = new THREE.Matrix4().compose(a, q, V(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -FLOOR, 0));
-    xf(m, () => fill((-w * u) / 2, (w * u) / 2, FLOOR, FLOOR + len, (-w * u) / 2, (w * u) / 2, col, { u, studs: 'none' }));
+  // A model on one brick grid: cells a stud square and a course high, turned
+  // into 2x4 bricks and the smaller pieces that fill round them. Each course
+  // runs across the one below, with its joints on even studs and its rows
+  // paired from odd ones, so every joint has a brick over it, as in a real
+  // build. Overlapping shapes share bricks instead of passing through each other.
+  //   hollow: cells with a neighbour on every side but below are left out
+  //   dry:    no studs on a top at or below this height
+  //   rooted: given this, a brick that no stud joins to a rooted cell is left out,
+  //           so the model is always in one piece
+  const voxels = (u) => {
+    const B = brickOf(u), cells = new Map();
+    const key = (i, j, k) => ((i + 2048) * 4096 + (k + 2048)) * 512 + (j + 128);
+    const has = (i, j, k) => cells.has(key(i, j, k));
+    const set = (i, j, k, kind) => { const q = key(i, j, k); if (!cells.has(q)) cells.set(q, { i, j, k, kind }); };
+    const emit = (cols, { hollow = false, dry = -Infinity, rooted, vary = 0.1 } = {}) => {
+      const owner = new Map(), parent = [], made = [];
+      const find = (a) => { while (parent[a] !== a) a = parent[a] = parent[parent[a]]; return a; };
+      // Each slot is the footprint of one 2x4: four studs along the course, two across.
+      const slots = new Map();
+      for (const c of cells.values()) {
+        c.open = !has(c.i, c.j + 1, c.k);
+        if (hollow && !c.open && has(c.i + 1, c.j, c.k) && has(c.i - 1, c.j, c.k) && has(c.i, c.j, c.k + 1) && has(c.i, c.j, c.k - 1)) continue;
+        c.tag = hollow ? c.kind + c.open : c.kind;        // a hollow build keeps its covered bricks studless
+        const alongX = !(c.j & 1), a = alongX ? c.i : c.k, b = alongX ? c.k : c.i;
+        const sa = Math.floor(a / 4), sb = Math.floor((b + 1) / 2), sk = `${c.j}|${sa}|${sb}`;
+        if (!slots.has(sk)) slots.set(sk, { j: c.j, a0: sa * 4, b0: sb * 2 - 1, g: [[], []] });
+        slots.get(sk).g[b - (sb * 2 - 1)][a - sa * 4] = c;
+      }
+      const brick = (q, x, len, y, w) => {
+        const alongX = !(q.j & 1), y0 = FLOOR + q.j * B, id = parent.length, a = q.a0 + x, b = q.b0 + y;
+        let open = false;
+        parent.push(id);
+        for (let n = 0; n < len; n++) for (let m = 0; m < w; m++) { const c = q.g[y + m][x + n]; c.used = true; open = open || c.open; owner.set(c, id); }
+        made.push([alongX ? len : w, alongX ? w : len, 3, (alongX ? a + len / 2 : b + w / 2) * u, y0, (alongX ? b + w / 2 : a + len / 2) * u,
+          pick(cols[q.g[y][x].kind]), { u, vary, studs: open && y0 + B > dry + 0.01 }]);
+      };
+      for (const q of slots.values()) {
+        const [lo, hi] = q.g;
+        const both = (x) => lo[x] && hi[x] && lo[x].tag === hi[x].tag;
+        for (let x = 0; x < 4; x++) {       // 2-wide pieces first
+          if (!both(x)) continue;
+          let len = 1;
+          while (x + len < 4 && both(x + len) && lo[x + len].tag === lo[x].tag) len++;
+          brick(q, x, len, 0, 2);
+          x += len - 1;
+        }
+        q.g.forEach((row, y) => {            // then what is left, one stud wide
+          for (let x = 0; x < 4; x++) {
+            if (!row[x] || row[x].used) continue;
+            let len = 1;
+            while (x + len < 4 && row[x + len] && !row[x + len].used && row[x + len].tag === row[x].tag) len++;
+            brick(q, x, len, y, 1);
+            x += len - 1;
+          }
+        });
+      }
+      // Studs join a brick to whatever sits on it.
+      let root = -1;
+      if (rooted) {
+        for (const [n, id] of owner) {
+          const up = cells.get(key(n.i, n.j + 1, n.k));
+          if (up && owner.has(up)) parent[find(id)] = find(owner.get(up));
+        }
+        for (const [n, id] of owner) {
+          if (!rooted(n)) continue;
+          if (root < 0) root = find(id); else parent[find(id)] = root = find(root);
+        }
+      }
+      made.forEach((b, id) => { if (!rooted || find(id) === find(root)) put(...b); });
+    };
+    // Drops cells with nothing over or under them: a brick there would hang by its side.
+    const trim = () => {
+      for (let again = true; again;) {
+        again = false;
+        for (const [q, c] of cells) if (!has(c.i, c.j + 1, c.k) && !has(c.i, c.j - 1, c.k)) { cells.delete(q); again = true; }
+      }
+    };
+    return { set, has, trim, emit, B };
   };
 
   // A brick spruce: 2x2 trunk, then tiers that shrink by two studs. Each tier is
@@ -326,56 +413,77 @@ export function buildBrickForest() {
   pine(-700, 160, 64, 5, 2, C.pine[2], true, 6);
   oak(820, -150, 64, 5, 3, C.leaf[0], true, 5);
 
-  // ---- the old tree that leans out over the bench ----
-  // Its trunk steps back over the water a stud at a time; the crown is a loose
-  // cloud of leaf pads between the sun and the desk, so it dapples the build.
-  br.at('gobo');
-  const BG = brickOf(UG);
-  const crownC = V(0, 0, 2).addScaledVector(sunDir, 560).add(V(-30, 0, 20));
-  const TRUNK = 22;
-  let fork = null;
-  for (let c = 0; c < TRUNK; c++) {
-    const t = c / (TRUNK - 1), y = FLOOR - BG + c * BG;
-    const xs = Math.round((-288 - 6 * t) / UG), zs = Math.round((-72 - 80 * t) / UG), w = c < 2 ? 3 : 2;
-    fill((xs - w) * UG, (xs + w) * UG, y, y + BG, (zs - w) * UG, (zs + w) * UG, C.limb, { u: UG, vary: 0.1 });
-    fork = V(xs * UG, y + BG, zs * UG);
-  }
-  const tips = [];
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const tip = crownC.clone().add(V(Math.cos(a) * 210, (rnd() - 0.3) * 150, Math.sin(a) * 210));
-    const mid = fork.clone().lerp(tip, 0.5);
-    beam(fork, mid, 2, C.limb, UG);
-    bar(mid, tip, C.limb, { u: UG, vary: 0.1 });
-    tips.push(tip.sub(crownC));
-  }
-  // The crown is its own set of bricks in its own group, so it can sway.
-  const leaves = makeBricks(rnd);
-  leaves.at('crown');
-  const pad = (p) => {
-    const S = rnd() < 0.5 ? 8 : 6;
-    leaves.xf(frame(p.x, p.z, rnd() * Math.PI), () => {
-      let y = p.y;
-      [[S - 4, 1], [S - 2, 1], [S, 3], [S - 2, 1], [S - 4, 1]].forEach(([w, h], i) => {
-        leaves.put(w, w, h, 0, y, 0, pick(C.crown), { u: UG, studs: i > 3, vary: 0.12 });
-        y += h * hpOf(UG);
-      });
+  // ---- the old tree by the bench ----
+  // One brick model on a 12 cm grid, in the manner of a bonsai: a trunk that
+  // leans and doubles back, a bough to each side, and a flat stepped pad of
+  // leaves on the end of each. Every bough is two courses deep, so it is a
+  // beam of crossed bricks, and each pad is built round the end of its bough.
+  br.at('tree');
+  const tree = voxels(UG);
+  // Limbs are given in studs and courses: [x, course, z, width].
+  const limb = (pts) => {
+    for (let s = 1; s < pts.length; s++) {
+      const a = pts[s - 1], b = pts[s];
+      const n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])) * 4);
+      for (let t = 0; t <= n; t++) {
+        const [x, y, z, w] = a.map((v, i) => v + ((b[i] - v) * t) / n);
+        const W = Math.round(w), i0 = Math.round(x - W / 2), k0 = Math.round(z - W / 2), j = Math.round(y);
+        for (let di = 0; di < W; di++) for (let dk = 0; dk < W; dk++) for (let dj = 0; dj < 2; dj++) tree.set(i0 + di, j + dj, k0 + dk, 'bark');
+      }
+    }
+  };
+  // A pad of leaves: five courses of knobbly discs. The widest two share an
+  // outline, so each holds the other's rim.
+  const pad = (ci, j, ck, r) => {
+    const ph = rnd() * 6.28;
+    [[0.7, 0, 0], [1, 0, 0], [1, 0, 0], [0.62, 0.08, 0.04], [0.3, 0.14, -0.06]].forEach(([f, ox, oz], lay) => {
+      const cx = ci + ox * r, cz = ck + oz * r, R = Math.ceil(r * 1.3);
+      for (let i = Math.floor(cx - R); i <= cx + R; i++) {
+        for (let kk = Math.floor(cz - R); kk <= cz + R; kk++) {
+          const dx = i + 0.5 - cx, dz = kk + 0.5 - cz, th = Math.atan2(dz, dx);
+          const rr = r * f * (1 + 0.14 * Math.sin(th * 3 + ph) + 0.07 * Math.sin(th * 5 + ph * 2));
+          if (Math.hypot(dx, dz * 1.1) <= rr) tree.set(i, j + lay, kk, 'leaf');
+        }
+      }
     });
   };
-  for (const tip of tips) pad(tip);
-  for (let i = 0; i < 36; i++) {
-    const dir = V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
-    pad(dir.multiply(V(330, 200, 330)).multiplyScalar(0.45 + 0.55 * rnd() ** 0.5));
-  }
+  limb([[-24, -1, -6, 6], [-24, 1, -6, 6]]);                                                    // the foot
+  for (const [i, kk] of [[-28, -7], [-20, -4], [-25, -2], [-23, -10]]) limb([[i, -1, kk, 2], [i, 0, kk, 2]]);   // roots
+  limb([[-24, 2, -6, 4], [-23, 9, -7, 4], [-21, 16, -10, 4], [-23, 23, -12, 3], [-20, 30, -12, 3], [-19, 34, -12, 2]]);
+  const boughs = [
+    [[[-19, 34, -12, 2]], 9],                                                   // the top
+    [[[-21.5, 14, -9.5, 3], [-29, 20, -12, 2], [-35, 25, -13, 2]], 8],          // out over the bank
+    [[[-22, 19, -11, 3], [-15, 24, -10, 2], [-8, 27, -9, 2]], 8],               // towards the bench
+    [[[-22.5, 22, -12, 3], [-22, 26, -20, 2], [-21, 29, -27, 2]], 8],           // over the water
+    [[[-21, 27, -12, 2], [-25, 29, -4, 2], [-27, 30, 3, 2]], 7],                // forward
+  ];
+  for (const [pts] of boughs) if (pts.length > 1) limb(pts);
+  for (const [pts, r] of boughs) { const [i, j, kk] = pts[pts.length - 1]; pad(i, j, kk, r); }
+  tree.trim();
+  tree.emit({ bark: C.bark, leaf: C.crown }, { rooted: (c) => c.j === -1, vary: 0.12 });
 
   // ================= the bank =================
-  // ---- rocks: grey stepped stacks, the big ones at double scale ----
+  // ---- rocks: grey stepped mounds, all on the bank's own stud grid ----
+  // Every column is filled from the ground up, so nothing overhangs, and rocks
+  // that touch are one build. Nothing is laid at or below the lake's surface.
   br.at('rocks');
-  for (const [x, z, s] of [[-190, -150, 60], [-120, -185, 34], [210, -130, 48], [300, -40, 26], [-330, 60, 40], [150, -200, 30], [-40, -170, 22], [380, 170, 70], [-260, 250, 30]]) {
-    const g = ground(x, z), u = s >= 40 ? 8 : U;
-    const rx = s * (1 + rnd() * 0.5), ry = s * (0.5 + rnd() * 0.3), rz = s * (0.9 + rnd() * 0.4);
-    const base = Math.max(height(x, z), WATER - 14);
-    xf(frame(x, z, rnd() * Math.PI), () => blob(0, base + s * 0.15, 0, rx, ry, rz, C.rock, { u, floor: Math.min(g.y, base) - brickOf(u), vary: 0.1 }));
+  {
+    const rocks = voxels(U), B = rocks.B, wet = Math.round((WATER - FLOOR) / B);
+    for (const [x, z, s] of [[-190, -150, 60], [-120, -185, 34], [210, -130, 48], [300, -40, 26], [-330, 60, 40], [150, -200, 30], [-40, -170, 22], [380, 170, 70], [-260, 250, 30]]) {
+      const g = ground(x, z);
+      const rx = s * (1 + rnd() * 0.5), ry = s * (0.5 + rnd() * 0.3), rz = s * (0.9 + rnd() * 0.4);
+      const base = Math.max(height(x, z), WATER - 14), cy = base + s * 0.15;
+      const j0 = Math.max(wet, Math.round((Math.min(g.y, base) - B - FLOOR) / B));
+      for (let i = Math.floor((x - rx) / U); i <= (x + rx) / U; i++) {
+        for (let kk = Math.floor((z - rz) / U); kk <= (z + rz) / U; kk++) {
+          const d = 1 - (((i + 0.5) * U - x) / rx) ** 2 - (((kk + 0.5) * U - z) / rz) ** 2;
+          if (d <= 0) continue;
+          const j1 = Math.round((cy + ry * Math.sqrt(d) - FLOOR) / B);
+          for (let j = j0; j < j1; j++) rocks.set(i, j, kk, 'rock');
+        }
+      }
+    }
+    rocks.emit({ rock: C.rock }, { hollow: true, dry: WATER });
   }
 
   br.at('bank');
@@ -473,7 +581,7 @@ export function buildBrickForest() {
   // ================= the bench =================
   br.at('desk');
   fill(-76, 76, -6.4, -HP, -40, 40, C.plank, { studs: 'none', solid: true });
-  fill(-76, 76, -HP, 0, -40, 40, C.plank, { plates: true, wide: true, studs: 'none' });
+  fill(-76, 76, -HP, 0, -40, 40, C.plank, { plates: true, wide: true, studs: 'none', flat: true });
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) fill(sx * 64, sx * 72, FLOOR, -6.4, sz * 28, sz * 36, C.post, { studs: 'none' });
     fill(sx * 64, sx * 68, -16, -6.4, -28, 28, C.post, { studs: 'none' });
@@ -516,15 +624,9 @@ export function buildBrickForest() {
 
   // ---------- build ----------
   const mats = brickMats();
-  const casters = new Set(['desk', 'props', 'gobo', 'crown']);
-  const stats = br.build(group, mats, casters);
-  const crown = new THREE.Group();
-  crown.position.copy(crownC);
-  group.add(crown);
-  const crownStats = leaves.build(crown, mats, casters);
-  group.userData.brickStats = {
-    bricks: stats.bricks + crownStats.bricks, meshes: stats.meshes + crownStats.meshes, tris: stats.tris + crownStats.tris,
-  };
+  mats.water = plastic('#ffffff', { trans: true, opacity: 0.74, scale: U / P });
+  // Only the bench and what stands on it cast shadows: the tree and the bank leave the desk in clear light.
+  group.userData.brickStats = br.build(group, mats, new Set(['desk', 'props']));
 
   // ---------- pollen and midges catching the light ----------
   const MOTES = 420;
@@ -553,7 +655,6 @@ export function buildBrickForest() {
   group.add(fillLight);
 
   const update = (dt, t) => {
-    crown.rotation.set(Math.sin(t * 0.7) * 0.022, Math.sin(t * 0.31) * 0.03, Math.sin(t * 0.53 + 1) * 0.02);
     for (let i = 0; i < MOTES; i++) {
       const [x, y, z, ph, sp] = moteSeed[i];
       motePos[i * 3] = x + Math.sin(t * 0.21 * sp + ph) * 26;

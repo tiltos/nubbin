@@ -279,7 +279,7 @@ export function buildBrickApartment() {
   // ================= the bench =================
   br.at('desk');
   fill(-76, 76, -6.4, -HP, -40, 40, C.desk, { studs: 'none', solid: true });
-  fill(-76, 76, -HP, 0, -40, 40, C.desk, { plates: true, wide: true, studs: 'none' });
+  fill(-76, 76, -HP, 0, -40, 40, C.desk, { plates: true, wide: true, studs: 'none', flat: true });
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) fill(sx * 64, sx * 72, FLOOR, -6.4, sz * 28, sz * 36, C.chrome, { studs: 'none' });
     fill(sx * 64, sx * 72, FLOOR + 14.4, FLOOR + 19.2, -28, 28, C.chrome, { studs: 'none' });
