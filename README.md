@@ -13,8 +13,8 @@ Try it at **https://nubbin.tilt.tech**.
 You need [Node.js](https://nodejs.org) 16 or newer.
 
 ```sh
-git clone https://github.com/tiltos/brickbench.git
-cd brickbench
+git clone https://github.com/tiltos/nubbin.git
+cd nubbin
 npm install
 npm run dev
 ```

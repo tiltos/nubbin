@@ -41,5 +41,5 @@ Browser brick-building workbench (formerly Brickbench). Vite 4 + three.js 0.170 
 
 ## Repo
 
-- Remote: https://github.com/tiltos/brickbench (public), branch `main`.
+- Remote: https://github.com/tiltos/nubbin (public), branch `main`.
 - Commit and push only when asked.
